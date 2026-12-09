@@ -9,6 +9,7 @@ const eventNames = {
   'condition-change': '链路条件变化',
   'warm-skipped': '预取未出发',
   'warm-start': '预取发车',
+  'warm-joined': '联名同版并入同趟',
   'warm-progress': '接收预取正文',
   'warm-ready': '简报进入保留库',
   'warm-lost': '预取未交付',

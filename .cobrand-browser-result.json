@@ -1,0 +1,148 @@
+{
+  "assertions": [
+    "concurrent-coalesce-one-trip-one-charge",
+    "lock-day-reuses-quay-body",
+    "masthead-stays-south-gate",
+    "co-brand-note",
+    "lock-night-independent"
+  ],
+  "browser": "Chrome/156.0.8078.129",
+  "os": "linux",
+  "network": [
+    {
+      "path": "/api/brief/quay/day",
+      "id": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.1",
+      "http": 200,
+      "terminal": "failed",
+      "errorText": "net::ERR_ABORTED"
+    },
+    {
+      "path": "/api/brief/lock/night",
+      "id": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.2",
+      "http": 200,
+      "terminal": "failed",
+      "errorText": "net::ERR_ABORTED"
+    }
+  ],
+  "concurrent": {
+    "rQuay": {
+      "ready": true,
+      "receipt": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.1"
+    },
+    "rLock": {
+      "ready": true,
+      "receipt": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.1",
+      "joined": true
+    },
+    "requests": [
+      {
+        "id": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.1",
+        "key": "quay/day",
+        "purpose": "warm",
+        "outcome": "complete",
+        "read": 3135
+      }
+    ],
+    "paid": 3135,
+    "byKey": {
+      "quay/day": 3135
+    },
+    "shelfKeys": [
+      "quay/day"
+    ],
+    "inspectLock": {
+      "profile": "feeder",
+      "key": "lock/day",
+      "contentKey": "quay/day",
+      "allowed": false,
+      "reason": "retained"
+    },
+    "shareGroups": [
+      {
+        "contentKey": "quay/day",
+        "members": [
+          "quay/day",
+          "lock/day"
+        ]
+      },
+      {
+        "contentKey": "quay/night",
+        "members": [
+          "quay/night"
+        ]
+      },
+      {
+        "contentKey": "lock/night",
+        "members": [
+          "lock/night"
+        ]
+      },
+      {
+        "contentKey": "ridge/day",
+        "members": [
+          "ridge/day"
+        ]
+      },
+      {
+        "contentKey": "ridge/night",
+        "members": [
+          "ridge/night"
+        ]
+      },
+      {
+        "contentKey": "pass/day",
+        "members": [
+          "pass/day"
+        ]
+      },
+      {
+        "contentKey": "pass/night",
+        "members": [
+          "pass/night"
+        ]
+      },
+      {
+        "contentKey": "works/day",
+        "members": [
+          "works/day"
+        ]
+      },
+      {
+        "contentKey": "works/night",
+        "members": [
+          "works/night"
+        ]
+      },
+      {
+        "contentKey": "market/day",
+        "members": [
+          "market/day"
+        ]
+      },
+      {
+        "contentKey": "market/night",
+        "members": [
+          "market/night"
+        ]
+      }
+    ]
+  },
+  "reuse": {
+    "header": "南闸 · 日班",
+    "dataset": {
+      "key": "lock/day",
+      "station": "lock",
+      "edition": "day",
+      "shared": "yes",
+      "receipt": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.1"
+    },
+    "note": "联名同版正文 · 与「青浦码头」日班为同一版正文，已直接复用码头取到的内容；实际页首仍为本站「南闸」。",
+    "cardTag": "联名同版 · 与青浦码头共用正文",
+    "receipt": "75c44190-36d2-4a8e-a0d3-b4b3fdbaa462.1"
+  },
+  "night": {
+    "header": "南闸 · 夜班",
+    "revision": "service-1.3.night",
+    "read": 6381
+  }
+}

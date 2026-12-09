@@ -1,3 +1,5 @@
+import { contentKeyOf } from '../catalog/share.js';
+
 export class NavigationDesk {
   #serial = 0;
   #pending = null;
@@ -10,8 +12,9 @@ export class NavigationDesk {
   #paint;
   #samples;
   #emit;
+  #shares;
 
-  constructor({ shelf, transport, conditions, now, publish, paint, samples, emit }) {
+  constructor({ shelf, transport, conditions, now, publish, paint, samples, emit, shares = null }) {
     this.#shelf = shelf;
     this.#transport = transport;
     this.#conditions = conditions;
@@ -20,6 +23,7 @@ export class NavigationDesk {
     this.#paint = paint;
     this.#samples = samples;
     this.#emit = emit;
+    this.#shares = shares;
   }
 
   async open(selection) {
@@ -27,18 +31,30 @@ export class NavigationDesk {
     const token = ++this.#serial;
     const start = this.#now();
     const profile = this.#conditions.snapshot().profile;
+    const contentKey = this.#shares?.contentKeyOf?.(selection) ?? contentKeyOf(selection);
     const step = {
       token,
       key: selection.key,
+      contentKey,
       start,
       profile,
       mode: 'cold',
       flight: null,
+      shared: false,
     };
     this.#pending = step;
-    this.#emit('open-start', { key: selection.key, token, profile });
+    this.#emit('open-start', { key: selection.key, contentKey, token, profile });
     try {
-      const stored = this.#shelf.consume(selection);
+      let stored = this.#shelf.consume(selection);
+      // Co-branded same-version body: the completed piece was retained under
+      // the canonical content key (e.g. the dock's quay/day). Consume that
+      // exact issue, but keep the requested station's presentation identity.
+      if (!stored && contentKey !== selection.key) {
+        stored = this.#shelf.consume({ key: contentKey, revision: selection.revision });
+        if (stored) {
+          step.shared = true;
+        }
+      }
       let brief;
       let receipt;
       if (stored) {
@@ -54,20 +70,28 @@ export class NavigationDesk {
       if (this.#pending !== step) {
         return { outcome: 'superseded' };
       }
-      this.#publish(brief, {
+      const identity = {
         key: selection.key,
+        station: selection.station ?? brief.station ?? null,
+        edition: selection.edition ?? null,
+        contentKey,
+        contentStation: selection.contentStation ?? brief.contentStation ?? null,
+        shared: step.mode === 'reuse' && contentKey !== selection.key,
         mode: step.mode,
         receipt,
         token,
-      });
+      };
+      this.#publish(brief, identity);
       const visible = {
         token,
         key: selection.key,
+        contentKey,
         revision: brief.revision,
         bytes: brief.bytes,
         mode: step.mode,
         profile,
         receipt,
+        shared: identity.shared,
         ageMs: stored?.ageMs ?? null,
         start,
         commit: this.#now(),
@@ -87,6 +111,7 @@ export class NavigationDesk {
       }
       this.#emit('open-failed', {
         key: selection.key,
+        contentKey,
         token,
         reason: error.message,
       });

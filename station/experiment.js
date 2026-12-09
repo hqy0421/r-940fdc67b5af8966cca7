@@ -1,4 +1,5 @@
 import { Directory } from '../catalog/selection.js';
+import { ContentShareMap } from '../catalog/share.js';
 import { Conditions } from '../intent/conditions.js';
 import { DwellIntent } from '../intent/dwell.js';
 import { ByteMeter } from '../budget/meter.js';
@@ -37,6 +38,7 @@ export class Experiment {
 
   constructor({ stations, release }, { change, paint, publish }) {
     this.directory = new Directory(stations);
+    this.shares = ContentShareMap.fromDirectory(this.directory);
     this.release = Object.freeze({ ...release });
     this.run = crypto.randomUUID();
     this.now = () => performance.now();
@@ -56,6 +58,7 @@ export class Experiment {
       conditions: this.conditions,
       transport,
       emit: this.emit,
+      shares: this.shares,
     });
     this.desk = new NavigationDesk({
       shelf: this.shelf,
@@ -66,6 +69,7 @@ export class Experiment {
       paint,
       samples: this.passages,
       emit: this.emit,
+      shares: this.shares,
     });
     this.study = new PairedStudy({
       desk: this.desk,
@@ -175,11 +179,12 @@ export class Experiment {
     const origin = this.#origin.map(row => ({ ...row }));
     const passages = this.passages.snapshot();
     const activity = this.activity.snapshot();
-    const ownership = warmOwnership(requests, shelf, passages, meter);
+    const ownership = warmOwnership(requests, shelf, passages, meter, (a, b) => this.shares.sameContent(a, b));
     this.#hadEntries = shelf.entries.length > 0;
     return {
       run: this.run,
       release: this.release,
+      shares: this.shares.snapshot(),
       now,
       conditions: this.conditions.snapshot(),
       intent: this.dwell.snapshot(),

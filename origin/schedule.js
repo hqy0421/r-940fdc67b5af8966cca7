@@ -37,6 +37,7 @@ export async function loadSchedule() {
   const source = new URL('../samples/stations.json', import.meta.url);
   const specs = JSON.parse(await readFile(source, 'utf8'));
   const documents = new Map();
+  const issueIndex = new Map();
   const manifest = specs.map(spec => {
     const issues = {};
     for (const edition of editions) {
@@ -57,6 +58,7 @@ export async function loadSchedule() {
         bytes: body.length,
         ttlMs: edition === 'night' ? 45000 : 30000,
       };
+      issueIndex.set(key, issues[edition]);
     }
     return {
       id: spec.id,
@@ -66,6 +68,47 @@ export async function loadSchedule() {
       editions: issues,
     };
   });
+
+  // Co-branded stations that point at the same version of one body share the
+  // source station's exact document and issue metadata. Each follower keeps
+  // its own directory selection (and therefore its own page masthead); only
+  // the physical content identity is shared. A follower's other editions
+  // (e.g. 南闸夜班) and any later independent revision stay its own document.
+  for (const spec of specs) {
+    const link = spec.coBrand;
+    if (!link || !Array.isArray(link.issues)) {
+      continue;
+    }
+    const targetStation = manifest.find(item => item.id === spec.id);
+    for (const item of link.issues) {
+      const edition = item.edition;
+      if (!editions.includes(edition)) {
+        throw new Error('Unknown co-brand edition for ' + spec.id);
+      }
+      const sourceKey = selectionKey(item.sourceStation, edition);
+      const targetKey = selectionKey(spec.id, edition);
+      const sourceDocument = documents.get(sourceKey);
+      const sourceIssue = issueIndex.get(sourceKey);
+      if (!sourceDocument || !sourceIssue) {
+        throw new Error('Co-brand source issue missing: ' + sourceKey);
+      }
+      documents.set(targetKey, sourceDocument);
+      const targetIssue = targetStation.editions[edition];
+      Object.assign(targetIssue, {
+        revision: sourceIssue.revision,
+        stops: sourceIssue.stops,
+        bytes: sourceIssue.bytes,
+        ttlMs: sourceIssue.ttlMs,
+        contentKey: sourceKey,
+        sourceKey,
+        contentStation: item.sourceStation,
+        contentGroup: link.group ?? null,
+        coBrandLabel: link.label ?? null,
+      });
+      issueIndex.set(targetKey, targetIssue);
+    }
+  }
+
   const directory = new Directory(manifest);
   return { manifest, documents, directory };
 }

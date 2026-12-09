@@ -45,6 +45,14 @@ export class DestinationList {
       const state = element('span', '', 'state');
       const description = element('small', station.description + ' · ' + bytes(selection.bytes));
       node.append(name, state, description);
+      if (selection.contentKey && selection.contentKey !== selection.key) {
+        const tag = element('small', '联名同版 · 与' + (selection.contentStation
+          ? (this.#directory.hasStation(selection.contentStation)
+            ? this.#directory.station(selection.contentStation).name
+            : selection.contentStation)
+          : '另一联名站') + '共用正文', 'co-brand-tag');
+        node.append(tag);
+      }
       const enter = source => {
         if (!this.#handlers.busy()) {
           this.#selected = station.id;

@@ -20,8 +20,22 @@ export function renderBalance(state) {
 }
 
 export function renderInventory(state, discard, stop) {
+  const groupByMemberKey = new Map();
+  for (const group of state.shares?.groups ?? []) {
+    for (const member of group.members) {
+      groupByMemberKey.set(member.key, group);
+    }
+  }
+  const sharedLabel = key => {
+    const group = groupByMemberKey.get(key);
+    if (!group || group.members.length < 2) {
+      return key;
+    }
+    const others = group.members.map(member => member.key).filter(memberKey => memberKey !== key);
+    return key + '（联名 ' + others.join('、') + '）';
+  };
   const entries = state.shelf.entries.map(row => [
-    row.key,
+    sharedLabel(row.key),
     bytes(row.bytes),
     row.uses,
     ms(Math.max(0, row.expires - state.now)),
@@ -34,7 +48,7 @@ export function renderInventory(state, discard, stop) {
   if (state.active.length) {
     tables.push(element('h3', '在途预取'));
     tables.push(table(['站 / 版', '链路', '占用估算', '操作'], state.active.map(row => [
-      row.key,
+      sharedLabel(row.key),
       row.profile,
       bytes(row.estimate),
       button('中止', () => stop(row.key)),

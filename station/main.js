@@ -45,7 +45,11 @@ async function initialise() {
       status('正在打开 ' + station.name);
       const result = await model.desk.open(selection);
       if (result.outcome === 'visible') {
-        status(station.name + (result.sample.mode === 'reuse' ? ' 已从保留库打开' : ' 已从原站打开'));
+        if (result.sample.shared) {
+          status(station.name + ' 直接复用联名同版正文（内容取自同源预取，页首仍为' + station.name + '）');
+        } else {
+          status(station.name + (result.sample.mode === 'reuse' ? ' 已从保留库打开' : ' 已从原站打开'));
+        }
       } else if (result.outcome === 'failed') {
         status('打开失败：' + result.reason);
       }
@@ -114,6 +118,7 @@ async function initialise() {
   });
   return Object.freeze({
     capture: () => assembleCapture(model.snapshot()),
+    model,
   });
 }
 

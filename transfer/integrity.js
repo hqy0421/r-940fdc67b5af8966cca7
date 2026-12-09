@@ -1,5 +1,21 @@
 const timingSlack = 2;
 
+function sameLoggedIssue(state, request, sample) {
+  if (request.key === sample.key) {
+    return request.revision === sample.revision;
+  }
+  // Co-branded reuse: the transport was fetched under the canonical content
+  // key (e.g. quay/day) while the passage is presented under the co-branded
+  // station key (e.g. lock/day); the share index proves same version.
+  const byKey = state?.shares?.byKey;
+  const requestShare = byKey?.[request.key];
+  const sampleShare = byKey?.[sample.key];
+  if (requestShare && sampleShare && requestShare.contentKey === sampleShare.contentKey) {
+    return request.revision === sample.revision;
+  }
+  return false;
+}
+
 function uniqueById(rows, side, note) {
   const index = new Map();
   for (const row of rows) {
@@ -17,13 +33,13 @@ function touches(row, sample) {
   return sample.start <= end + timingSlack && row.start <= sample.finish + timingSlack;
 }
 
-function reviewPassage(sample, requests, concurrent, note) {
+function reviewPassage(sample, requests, concurrent, note, state) {
   const request = requests.get(sample.receipt);
   if (!request) {
     note('receipt-outside-browser-log', sample.receipt, sample.token);
     return;
   }
-  if (request.key !== sample.key || request.revision !== sample.revision) {
+  if (!sameLoggedIssue(state, request, sample)) {
     note('passage-object-disagrees', request.id, sample.token);
   }
   if (request.outcome !== 'complete' || request.read !== sample.bytes) {
@@ -87,7 +103,7 @@ export function reviewCapture(state) {
     }
   }
   for (const passage of state.passages.rows) {
-    reviewPassage(passage, client, foreground, note);
+    reviewPassage(passage, client, foreground, note, state);
   }
   const finished = state.requests.filter(row => row.end !== null);
   const observed = state.audit.verdicts.matched ?? 0;

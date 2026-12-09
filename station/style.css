@@ -61,6 +61,16 @@ button:disabled { opacity: .55; cursor: default; }
 .card { text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 10px; }
 .card small { color: #47635b; }
 .card .state { font-size: 13px; grid-row: span 2; align-self: center; }
+.card .co-brand-tag { color: #8a5a17; }
+.co-brand-note {
+  margin: 0 0 .6em;
+  padding: 8px 10px;
+  border-left: 3px solid #b47c2a;
+  background: #faf3e2;
+  color: #6b4a12;
+  font-size: 13px;
+  border-radius: 0 4px 4px 0;
+}
 .hint, #status { color: #4c6661; }
 .scroll { max-height: 390px; overflow: auto; margin: 10px 0; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }

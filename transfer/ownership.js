@@ -30,7 +30,14 @@ function classify(row, consumers, retained) {
   return 'unused';
 }
 
-export function warmOwnership(requests, shelf, passages, meter) {
+function sameIssue(row, passage, sameContent) {
+  if (typeof sameContent === 'function') {
+    return sameContent(row, passage);
+  }
+  return passage.key === row.key && passage.revision === row.revision;
+}
+
+export function warmOwnership(requests, shelf, passages, meter, sameContent = null) {
   const owners = ownersByReceipt(passages.rows);
   const retained = new Map(shelf.entries.map(entry => [entry.receipt, entry]));
   const rows = [];
@@ -50,9 +57,7 @@ export function warmOwnership(requests, shelf, passages, meter) {
       continue;
     }
     const entry = retained.get(row.id);
-    const consumers = (owners.get(row.id) ?? []).filter(passage => {
-      return passage.key === row.key && passage.revision === row.revision;
-    });
+    const consumers = (owners.get(row.id) ?? []).filter(passage => sameIssue(row, passage, sameContent));
     const state = classify(row, consumers, entry);
     const avoided = consumers.reduce((bytes, passage) => bytes + passage.bytes, 0);
     const record = {

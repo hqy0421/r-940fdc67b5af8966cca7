@@ -18,17 +18,35 @@ export class BriefView {
     );
   }
 
-  present(brief, identity) {
+  present(brief, identity = {}) {
     this.#brief = brief;
     this.#search = '';
     this.#page = 0;
-    const [id, edition] = brief.key.split('/');
-    const station = this.#directory.station(id);
+    const key = identity.key ?? brief.key;
+    const [id, editionFromKey] = key.split('/');
+    const stationId = identity.station ?? id;
+    const edition = identity.edition ?? editionFromKey;
+    const station = this.#directory.station(stationId);
     const summary = serviceSummary(brief);
     const mode = identity.mode === 'cold' ? '直接读取' : '使用预取';
-    const heading = element('h2', station.name + ' · ' + (edition === 'day' ? '日班' : '夜班'));
+    const editionLabel = edition === 'night' ? '夜班' : '日班';
+    const heading = element('h2', station.name + ' · ' + editionLabel);
     heading.tabIndex = -1;
     const description = element('p', station.description + '，' + mode + '。', 'hint');
+    const children = [heading, description];
+    if (identity.shared) {
+      const sourceStationId = identity.contentStation;
+      const sourceName = sourceStationId && this.#directory.hasStation(sourceStationId)
+        ? this.#directory.station(sourceStationId).name
+        : null;
+      const note = element('p', null, 'co-brand-note');
+      note.append(document.createTextNode('联名同版正文'));
+      if (sourceName) {
+        note.append(document.createTextNode(' · 与「' + sourceName + '」' + editionLabel + '为同一版正文，已直接复用码头取到的内容'));
+      }
+      note.append(document.createTextNode('；实际页首仍为本站「' + station.name + '」。'));
+      children.push(note);
+    }
     const facts = metrics([
       ['开行', clockLabel(brief.start)],
       ['到达', clockLabel(brief.end)],
@@ -46,10 +64,14 @@ export class BriefView {
       this.#renderCalls();
     });
     this.#tableArea = element('div');
-    this.#root.dataset.key = identity.key;
-    this.#root.dataset.mode = identity.mode;
-    this.#root.dataset.receipt = identity.receipt;
-    this.#root.replaceChildren(heading, description, facts, search, this.#tableArea);
+    this.#root.dataset.key = key;
+    this.#root.dataset.station = stationId;
+    this.#root.dataset.edition = edition ?? '';
+    this.#root.dataset.mode = identity.mode ?? '';
+    this.#root.dataset.receipt = identity.receipt ?? '';
+    this.#root.dataset.shared = identity.shared ? 'yes' : 'no';
+    children.push(facts, search, this.#tableArea);
+    this.#root.replaceChildren(...children);
     if (summary.longest) {
       const leg = summary.longest;
       this.#root.append(element('small', '最长区间：' + leg.from + ' 至 ' + leg.to + '，' + leg.minutes + ' 分钟。'));

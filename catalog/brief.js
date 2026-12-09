@@ -38,11 +38,20 @@ function readCall(raw, previous, index) {
 export function decodeBrief(bytes, selection) {
   const json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   const raw = JSON.parse(json);
-  if (raw.schema !== 1 || raw.station !== selection.station) {
-    throw new Error('Brief belongs to a different station');
+  if (raw.schema !== 1) {
+    throw new Error('Unsupported brief schema');
   }
+  // Issue identity (edition + revision) is checked first so a wrong edition is
+  // always reported as a different issue, even for co-branded selections whose
+  // physical body carries the source station's brand.
   if (raw.edition !== selection.edition || raw.revision !== selection.revision) {
     throw new Error('Brief belongs to a different issue');
+  }
+  // A co-branded selection may present a body whose embedded station is the
+  // canonical source station; otherwise the body must carry this station.
+  const contentStation = selection.contentStation ?? selection.station;
+  if (raw.station !== contentStation) {
+    throw new Error('Brief belongs to a different station');
   }
   if (!Array.isArray(raw.calls) || raw.calls.length !== selection.stops) {
     throw new Error('Incomplete calling pattern');
@@ -55,6 +64,8 @@ export function decodeBrief(bytes, selection) {
   });
   return Object.freeze({
     key: selection.key,
+    station: selection.station,
+    contentStation: raw.station,
     revision: raw.revision,
     calls: Object.freeze(calls),
     bytes: bytes.byteLength,

@@ -2,3 +2,4 @@ dist/
 .browser-work/
 .browser-result.json
 node_modules/
+.cobrand-browser-result.json

@@ -5,7 +5,12 @@
     "district": "水岸",
     "description": "渡线衔接和码头换乘",
     "count": 18,
-    "offset": 2
+    "offset": 2,
+    "coBrand": {
+      "group": "waterfront-joint",
+      "label": "水岸联名",
+      "role": "source"
+    }
   },
   {
     "id": "lock",
@@ -13,7 +18,14 @@
     "district": "水岸",
     "description": "闸区沿岸各站运行简报",
     "count": 35,
-    "offset": 3
+    "offset": 3,
+    "coBrand": {
+      "group": "waterfront-joint",
+      "label": "水岸联名",
+      "issues": [
+        { "edition": "day", "sourceStation": "quay" }
+      ]
+    }
   },
   {
     "id": "ridge",
